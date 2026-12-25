@@ -1,0 +1,47 @@
+{
+  "seeds": 20,
+  "detection_accuracy": [
+    1.0,
+    0.0
+  ],
+  "ratio_degenerate_mean": [
+    0.2129,
+    0.0078
+  ],
+  "ratio_normal_mean": [
+    0.6567,
+    0.0172
+  ],
+  "baseline_ate": [
+    0.376,
+    0.1313
+  ],
+  "aware_ate": [
+    0.1053,
+    0.0284
+  ],
+  "baseline_rpe": [
+    0.1818,
+    0.0259
+  ],
+  "aware_rpe": [
+    0.028,
+    0.0016
+  ],
+  "baseline_max_err": [
+    1.0568,
+    0.2978
+  ],
+  "aware_max_err": [
+    0.1962,
+    0.0566
+  ],
+  "baseline_map_consistency": [
+    0.0511,
+    0.0217
+  ],
+  "aware_map_consistency": [
+    0.0511,
+    0.0217
+  ]
+}

@@ -1,0 +1,6 @@
+cff-version: 1.2.0
+title: "Handheld SLAM in Degenerate Scenes"
+authors:
+  - family-names: Rao
+    given-names: Huangyu
+license: AGPL-3.0
