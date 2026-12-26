@@ -1,6 +1,22 @@
 cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
 title: "Handheld SLAM in Degenerate Scenes"
+abstract: >-
+  Degeneracy-aware pose-graph optimisation for handheld SLAM in
+  geometrically degenerate scenes: detection-conditioned measurement
+  down-weighting paired with a motion prior, evaluated on a synthetic
+  corridor benchmark and a TUM RGB-D real-trajectory replay, including
+  component ablation and an oracle-dependence audit.
 authors:
-  - family-names: Rao
-    given-names: Huangyu
-license: AGPL-3.0
+  - family-names: "Rao"
+    given-names: "Huangyu"
+    affiliation: "School of Remote Sensing Science and Technology, Sun Yat-sen University, Zhuhai, China"
+version: "0.1.0"
+date-released: "2026-12-26"
+license: AGPL-3.0-only
+keywords:
+  - SLAM
+  - degenerate scenes
+  - pose graph
+  - handheld
+  - ablation

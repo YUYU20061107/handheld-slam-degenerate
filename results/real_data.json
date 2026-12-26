@@ -1,0 +1,119 @@
+{
+  "dataset": "TUM RGB-D freiburg3_long_office_household (fr3/office)",
+  "source": "groundtruth.txt via HF mirror pablovela5620/glide-slam-example; authoritative: cvg.cit.tum.de rgbd_dataset_freiburg3_long_office_household.tgz",
+  "license": "CC BY 4.0 (TUM Computer Vision Group)",
+  "groundtruth_sha256": "e255d5d9c5bab915132c7ac5ec4e23f9f1efe98f765b0c9b26ac74e40b02533f",
+  "trajectory": {
+    "n_raw": 8710,
+    "duration_s": 87.08949995040894,
+    "path_length_m": 21.852603726275845,
+    "n_poses_2hz": 174,
+    "start_end_distance_m": 0.7284927247406112
+  },
+  "detector": {
+    "window_poses": 11,
+    "ratio_thresh": 0.01,
+    "n_degenerate": 46,
+    "frac_degenerate": 0.26436781609195403,
+    "ratio_median": 0.031973943981273165
+  },
+  "noise_model": {
+    "sigma_nominal_m": 0.01,
+    "sigma_yaw_rad": 0.01,
+    "motion_prior_sigma_m": 0.03,
+    "note": "odometry noise simulated; trajectory real"
+  },
+  "seeds": 20,
+  "sweep": {
+    "sigma_deg_0.05": {
+      "baseline": {
+        "ate": {
+          "mean": 0.13902085200143205,
+          "std": 0.03875032154959664
+        },
+        "rpe": {
+          "mean": 0.026511665763943825,
+          "std": 0.0022943074422247553
+        },
+        "max_err": {
+          "mean": 0.2713454171146369,
+          "std": 0.05967958054054586
+        }
+      },
+      "aware": {
+        "ate": {
+          "mean": 0.11273822027025933,
+          "std": 0.03387330574322265
+        },
+        "rpe": {
+          "mean": 0.016349735863874382,
+          "std": 0.0006573133877423664
+        },
+        "max_err": {
+          "mean": 0.19978121661980003,
+          "std": 0.05174298276391116
+        }
+      }
+    },
+    "sigma_deg_0.08": {
+      "baseline": {
+        "ate": {
+          "mean": 0.19840768668477207,
+          "std": 0.058109017192719915
+        },
+        "rpe": {
+          "mean": 0.03903110523795887,
+          "std": 0.004015590720524991
+        },
+        "max_err": {
+          "mean": 0.4011210169310749,
+          "std": 0.1028046473412506
+        }
+      },
+      "aware": {
+        "ate": {
+          "mean": 0.12130643458925934,
+          "std": 0.04142472400305459
+        },
+        "rpe": {
+          "mean": 0.01687147260761334,
+          "std": 0.0008890249102959171
+        },
+        "max_err": {
+          "mean": 0.22004461978961384,
+          "std": 0.06474607960834851
+        }
+      }
+    },
+    "sigma_deg_0.12": {
+      "baseline": {
+        "ate": {
+          "mean": 0.28194561026002846,
+          "std": 0.08514965116273034
+        },
+        "rpe": {
+          "mean": 0.05661878279392184,
+          "std": 0.0062444206233400685
+        },
+        "max_err": {
+          "mean": 0.5863585114096543,
+          "std": 0.14808230323621274
+        }
+      },
+      "aware": {
+        "ate": {
+          "mean": 0.12339843375747664,
+          "std": 0.04520272962524962
+        },
+        "rpe": {
+          "mean": 0.017006298252668958,
+          "std": 0.0010119845501540678
+        },
+        "max_err": {
+          "mean": 0.22629919686389188,
+          "std": 0.07139422848557976
+        }
+      }
+    }
+  }
+}

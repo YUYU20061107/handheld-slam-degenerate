@@ -1,6 +1,7 @@
 # Degeneracy-Aware Pose-Graph Optimisation for Handheld SLAM in Corridor-Like Scenes: A Synthetic Benchmark Study
 
 **Huangyu Rao** — School of Remote Sensing Science and Technology, Sun Yat-sen University, Zhuhai, China
+Corresponding author: Huangyu Rao, raohy8@mail2.sysu.edu.cn
 
 *AI-assistance disclosure: This manuscript and the accompanying code were
 prepared with the assistance of AI tools (large language models) for
@@ -21,7 +22,11 @@ freedom. On a reproducible synthetic corridor benchmark (20 seeds),
 the method reduces absolute trajectory error from 0.376 ± 0.131 m to
 0.105 ± 0.028 m and relative pose error from 0.182 ± 0.026 m to
 0.028 ± 0.002 m against a uniform-weight baseline, with perfect
-degeneracy detection under the benchmark's noise model. Code and data
+degeneracy detection under the benchmark's noise model. A
+real-trajectory replay (TUM RGB-D) and an oracle-gap audit show the
+gain survives removal of the assumed-noise, loop-closure, and
+initialisation oracles but not of detector quality: at 20% detector
+label error the aware variant is worse than baseline. Code and data
 generation are released under AGPL-3.0.
 
 ## 1. Introduction
@@ -211,6 +216,118 @@ intervention: the repair acts only on the unobservable DOF and does
 not disturb directions the measurements already constrain (see
 Section 5.2).
 
+### 4.1 Component ablation and assumed-noise sensitivity
+The aware variant combines two mechanisms; either alone is nearly
+useless. Over the same 20 seeds (`ablation.py`,
+`results/ablation.json`; degenerate edges gated by the *detected*
+flags, not by ground-truth noise): weighting-only ATE
+0.289 ± 0.071 m, prior-only 0.366 ± 0.134 m, both together
+0.105 ± 0.028 m (baseline 0.376 ± 0.131 m). Down-weighting without a
+prior leaves the unobservable DOF free to drift; a prior fighting
+full-weight corrupt measurements cannot win. The gain is a property
+of the pair, not of either part.
+
+The weighting uses an assumed degenerate-noise scale; the headline
+number sets it to the true simulated value (0.35 m), which a real
+system would not know. Sweeping the assumed value against the same
+true 0.35 m: 0.10 m -> ATE 0.172 ± 0.057 m, 0.20 m -> 0.119 ± 0.033 m,
+0.70 m -> 0.104 ± 0.029 m, 1.00 m -> 0.105 ± 0.029 m. Under-estimating
+the degradation is costly; over-estimating it is nearly free, because
+once the corrupt component is effectively switched off the motion
+prior carries the DOF. A deployed system should therefore set the
+assumed scale generously rather than try to estimate it precisely.
+
+![Figure 1. Left: component ablation on the synthetic corridor (20 seeds). Right: oracle-gap audit on the TUM replay (20 paired seeds); dashed line is the baseline ATE. Data: results/ablation.json and results/oracle_gap.json; plotted by make_figures.py.](figures/ablation_oracle.png)
+
+### 4.2 Real-trajectory validation (TUM RGB-D fr3/office)
+To check that the mechanism survives real handheld motion geometry,
+we replay the estimation layer on the motion-capture ground-truth
+trajectory of TUM RGB-D `freiburg3_long_office_household` [17]
+(CC BY 4.0; 87.1 s, 21.9 m path, downsampled to 174 poses at 2 Hz;
+only `groundtruth.txt`, 0.59 MB, was fetched). What is real here is
+the trajectory; what remains simulated is the odometry noise — no
+front-end is run on the RGB-D stream. Corridor-like segments are
+identified by the eigenvalue ratio of an 11-pose sliding window over
+the real trajectory (locally near-1-D motion, ratio < 0.01; 46/174
+poses, 26%), and relative-pose measurements synthesised from the
+trajectory carry inflated along-track noise (σ_deg) on those edges,
+nominal σ = 0.01 m elsewhere, plus one start–end loop edge
+(start–end distance 0.73 m). Baseline and aware variants share
+measurements, initialisation, and solver; 20 noise seeds per setting
+(`real_data.py`, `results/real_data.json`).
+
+| σ_deg (m) | Baseline ATE (m) | Aware ATE (m) | Baseline RPE (m) | Aware RPE (m) | Baseline max err (m) | Aware max err (m) |
+|---|---|---|---|---|---|---|
+| 0.05 | 0.139 ± 0.039 | 0.113 ± 0.034 | 0.027 ± 0.002 | 0.016 ± 0.001 | 0.271 ± 0.060 | 0.200 ± 0.052 |
+| 0.08 | 0.198 ± 0.058 | 0.121 ± 0.041 | 0.039 ± 0.004 | 0.017 ± 0.001 | 0.401 ± 0.103 | 0.220 ± 0.065 |
+| 0.12 | 0.282 ± 0.085 | 0.123 ± 0.045 | 0.057 ± 0.006 | 0.017 ± 0.001 | 0.586 ± 0.148 | 0.226 ± 0.071 |
+
+The qualitative pattern of the synthetic benchmark reproduces on real
+motion: baseline ATE grows with σ_deg while the aware variant stays
+near 0.11–0.12 m, i.e. the treatment caps the damage from the
+unobservable direction rather than merely shifting the operating
+point. The gain is smaller than in the synthetic corridor (−39% ATE
+at σ_deg = 0.08 vs −72%) because real handheld motion is less
+perfectly degenerate — turns, lateral sway, and the loop edge all
+re-constrain the along-track direction. This is rung (1) of the
+Section 5.4 ladder only in part: trajectory and segment geometry are
+real, but measurement degradation is still modelled, detection uses
+trajectory shape rather than scene structure, and no RGB-D front-end
+residuals are involved. Field performance remains unclaimed.
+
+### 4.3 Oracle-gap audit: which oracle carries the gain?
+Section 4.2 still hands the estimator four oracles: (i) the detector
+labels/directions are the same centred-window quantities that define
+where degenerate noise is injected, so detection is perfect by
+construction and uses future poses; (ii) the assumed σ equals the true
+σ_deg; (iii) the loop edge is measured from ground truth; (iv)
+initialisation is ground truth + 3 cm. `oracle_gap.py` strips one at a
+time at σ_deg = 0.08 m, 20 paired seeds (identical measurement noise
+in every condition; `results/oracle_gap.json`):
+
+| Condition (aware unless noted) | ATE (m) |
+|---|---|
+| Baseline, oracle setup | 0.198 ± 0.058 |
+| Aware, oracle setup (Section 4.2) | 0.121 ± 0.041 |
+| Causal (past-only) detector, F1 = 0.44 | 0.218 ± 0.071 |
+| Causal detector, half-window lag corrected in smoothing, F1 = 0.97 | 0.131 ± 0.035 |
+| Causal detector, loose threshold 0.03 (84/174 flagged) | 0.371 ± 0.167 |
+| Detector label flips 5% / 10% / 20% / 30% | 0.178 / 0.189 / 0.220 / 0.217 |
+| Direction jitter 15° (1σ) | 0.150 ± 0.054 |
+| Assumed σ half (0.04) / double (0.16) | 0.150 ± 0.045 / 0.113 ± 0.041 |
+| Motion-prior σ 0.01 / 0.05 / 0.10 (default 0.03) | 0.150 / 0.135 / 0.161 |
+| No loop edge (baseline no-loop: 0.275 ± 0.096) | 0.187 ± 0.065 |
+| Odometry initialisation | 0.121 ± 0.041 (identical) |
+| Combined deployable: causal detector + assumed σ 0.16 + odometry init | 0.236 ± 0.083 |
+| Combined deployable, also no loop (baseline: 0.275 ± 0.096) | 0.363 ± 0.219 |
+
+Three conclusions. First, **detector quality is the binding
+constraint**. The causal trajectory-shape detector agrees with the
+centred labels at only precision 0.44 / recall 0.43 (direction error
+on true positives is small, median 6.7°), and with it the aware
+variant is worse than baseline; random label flips cross the baseline
+between 10% and 20% error. False positives are especially costly: the
+loose-threshold detector flags half the trajectory and ATE nearly
+triples, because down-weighting plus the motion prior then fight
+healthy measurements on turning segments. Any scene-based detector
+claiming this method's gain must therefore demonstrate label quality
+well above F1 ≈ 0.44 on real streams — that number, not the ATE
+headline, is the transferable requirement. (The lag-corrected row
+nearly recovers the oracle because the causal window ending at pose
+*i* is the centred window at *i*−5 by construction; it bounds the lag
+artefact of a trajectory-shape detector and says nothing about a
+scene detector, which has no such lag but unknown F1.) Second, the
+other oracles are not load-bearing: over-assuming σ again helps
+(Section 4.1 replicates on real geometry), removing the loop edge
+keeps a −32% gain over the no-loop baseline, odometry initialisation
+is bit-identical (residuals here are linear; this will not hold for
+nonlinear SE(3) factors), and the motion-prior σ = 0.03 m is close to
+the trajectory's true per-axis second-difference scale on degenerate
+poses (0.033 m; RMS magnitude 0.046 m), with an interior optimum.
+Third, the combined deployable stack is worse than baseline with and
+without the loop edge, so Section 4.2 must be read as an upper bound
+conditional on detector quality, not as expected field performance.
+
 ## 5. Discussion
 
 ### 5.1 Threshold sensitivity of the detector
@@ -287,9 +404,11 @@ claims remain limited to the estimation mechanism, not field
 performance.
 
 ## 6. Limitations
-Synthetic 2-D benchmark; the anisotropic noise model is assumed rather
-than estimated from a real registration front-end; detection threshold
-is hand-set; no IMU, no 3-D planar degeneracy, no real handheld data.
+Synthetic 2-D benchmark plus one real-trajectory replay; the
+anisotropic noise model is assumed rather than estimated from a real
+registration front-end in both; detection threshold is hand-set; the
+real-data detector reads trajectory shape, not scene structure; no
+IMU, no 3-D planar degeneracy, no front-end on real sensor streams.
 Claims are therefore limited to the estimation mechanism, not field
 performance.
 
@@ -298,7 +417,9 @@ Even a minimal degeneracy-aware treatment — detect, down-weight along
 the weak direction, prior-fill the unobservable DOF — removes most of
 the corridor drift in controlled conditions (ATE −72%, RPE −85%,
 max error −81% over 20 seeds), while leaving well-constrained
-directions untouched. The benchmark is released under AGPL-3.0 for
+directions untouched; on the real TUM fr3/office handheld trajectory
+with modelled degenerate noise it caps ATE near 0.12 m where the
+baseline degrades to 0.28 m. The benchmark is released under AGPL-3.0 for
 regression testing of stronger front-ends, and Section 5.4 lays out
 the validation ladder toward real handheld data.
 
@@ -378,3 +499,9 @@ Robotics and Automation Letters*, vol. 6, no. 2, pp. 3317–3324, 2021.
 [16] F. Dellaert and M. Kaess, *Factor Graphs for Robot Perception*.
 Foundations and Trends in Robotics, vol. 6, nos. 1–2, pp. 1–139,
 Now Publishers, 2017.
+
+[17] J. Sturm, N. Engelhard, F. Endres, W. Burgard, and D. Cremers,
+"A benchmark for the evaluation of RGB-D SLAM systems," in *Proc.
+IEEE/RSJ Int. Conf. Intelligent Robots and Systems (IROS)*, 2012.
+Dataset: TUM RGB-D, sequence freiburg3_long_office_household,
+CC BY 4.0, https://cvg.cit.tum.de/data/datasets/rgbd-dataset

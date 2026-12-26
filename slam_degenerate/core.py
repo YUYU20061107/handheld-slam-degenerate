@@ -103,7 +103,8 @@ def _residual(xi, xj, meas):
 
 
 def optimize_pose_graph(init, edges, degenerate=None, aware=False,
-                        iters=60, motion_sigma=0.05):
+                        iters=60, motion_sigma=0.05, use_weighting=True,
+                        use_prior=True, assumed_sigma=None):
     """Gauss-Newton on poses (x, y, theta); pose 0 anchored.
 
     aware=True: degenerate odometry edges get information scaled by
@@ -123,12 +124,14 @@ def optimize_pose_graph(init, edges, degenerate=None, aware=False,
                     H[3*a:3*a+3, 3*b:3*b+3] += Ja.T @ W @ Jb
         for (i, j, meas, sx) in edges:
             r = _residual(poses[i], poses[j], meas)
-            if aware and sx > 0.1:
-                W = np.diag([1.0 / sx**2, 1.0 / 0.02**2, 1.0 / 0.01**2])
+            deg_edge = (degenerate[i] and degenerate[i + 1]) if degenerate is not None else sx > 0.1
+            if aware and use_weighting and deg_edge:
+                s_use = sx if assumed_sigma is None else assumed_sigma
+                W = np.diag([1.0 / s_use**2, 1.0 / 0.02**2, 1.0 / 0.01**2])
             else:
                 W = np.diag([1.0 / 0.02**2, 1.0 / 0.02**2, 1.0 / 0.01**2])
             add(i, j, r, -np.eye(3), np.eye(3), W)
-        if aware and degenerate is not None:
+        if aware and use_prior and degenerate is not None:
             Wm = np.diag([1.0 / motion_sigma**2, 0.0, 0.0])
             for i in range(1, n - 1):
                 if degenerate[i]:
